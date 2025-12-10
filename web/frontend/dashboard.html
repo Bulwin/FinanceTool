@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Финансовая админка</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        .project-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #e0e0e0;
+            padding-bottom: 10px;
+        }
+        
+        .project-tab {
+            padding: 10px 20px;
+            background: #f5f5f5;
+            border: none;
+            border-radius: 5px 5px 0 0;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+        
+        .project-tab:hover {
+            background: #e0e0e0;
+        }
+        
+        .project-tab.active {
+            background: #4CAF50;
+            color: white;
+        }
+        
+        .project-content {
+            display: none;
+        }
+        
+        .project-content.active {
+            display: block;
+        }
+        
+        .user-menu {
+            position: relative;
+            margin-left: auto;
+        }
+        
+        .user-toggle {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 15px;
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .user-toggle:hover {
+            background: #f5f5f5;
+        }
+        
+        .user-badge {
+            padding: 4px 10px;
+            background: #667eea;
+            color: white;
+            border-radius: 15px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+        
+        .user-badge.admin {
+            background: #e74c3c;
+        }
+        
+        .user-dropdown {
+            display: none;
+            position: absolute;
+            top: 100%;
+            right: 0;
+            margin-top: 5px;
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            min-width: 220px;
+            z-index: 1000;
+        }
+        
+        .user-dropdown.show {
+            display: block;
+        }
+        
+        .user-dropdown-item {
+            padding: 12px 15px;
+            cursor: pointer;
+            border-bottom: 1px solid #f0f0f0;
+            transition: background 0.2s;
+        }
+        
+        .user-dropdown-item:last-child {
+            border-bottom: none;
+        }
+        
+        .user-dropdown-item:hover {
+            background: #f5f5f5;
+        }
+        
+        .user-dropdown-item.logout {
+            color: #e74c3c;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header style="display: flex; align-items: center; justify-content: space-between;">
+            <h1>Финансовая админка</h1>
+            <div class="user-menu">
+                <div class="user-toggle" id="userToggle">
+                    <span id="userName"></span>
+                    <span id="userRole" class="user-badge"></span>
+                    <span>▼</span>
+                </div>
+                <div class="user-dropdown" id="userDropdown">
+                    <div class="user-dropdown-item" id="changePasswordBtn">Сменить пароль</div>
+                    <div class="user-dropdown-item" id="adminPanelBtn" style="display:none;">Управление пользователями</div>
+                    <div class="user-dropdown-item logout" id="logoutBtn">Выйти</div>
+                </div>
+            </div>
+        </header>
+
+        <div class="project-tabs" id="projectTabs"></div>
+
+        <!-- Docs Packer Project -->
+        <div id="docs_packer_content" class="project-content">
+            <div class="header-buttons">
+                <button id="companiesBtn" class="btn btn-secondary">Компании</button>
+                <button id="documentsBtn" class="btn btn-secondary">Документы</button>
+                <button id="tasksBtn" class="btn btn-secondary">Задачи</button>
+                <button id="settingsBtn" class="btn btn-secondary">Настройки</button>
+            </div>
+
+            <main style="display: flex; flex-direction: column; align-items: center;">
+                <div class="status-box" style="width: 100%; max-width: 600px;">
+                    <div id="statusText">Готов к запуску</div>
+                </div>
+                <button id="toggleBtn" class="btn btn-primary">Старт</button>
+            </main>
+        </div>
+
+        <!-- Invoice Packer Project (заглушка) -->
+        <div id="invoice_packer_content" class="project-content">
+            <div style="text-align: center; padding: 60px 20px;">
+                <h2>Invoice Packer</h2>
+                <p style="color: #666; margin-top: 10px;">Проект находится в разработке</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Все модальные окна из index.html -->
+    <div id="companiesModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2>Управление компаниями</h2>
+            <div class="form-group">
+                <input type="text" id="companyName" placeholder="Название компании">
+                <input type="text" id="companyFolderId" placeholder="ID папки Google Drive">
+                <button id="addCompanyBtn" class="btn btn-primary">Добавить</button>
+            </div>
+            <div id="companiesList" class="list"></div>
+        </div>
+    </div>
+
+    <div id="documentsModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2>Типы документов</h2>
+            <div class="form-group">
+                <input type="text" id="docType" placeholder="Тип документа">
+                <input type="text" id="docMapping" placeholder="Маппинг">
+                <button id="addDocumentBtn" class="btn btn-primary">Добавить</button>
+            </div>
+            <div id="documentsList" class="list"></div>
+        </div>
+    </div>
+
+    <div id="tasksModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2>Задачи</h2>
+            <label>
+                <input type="checkbox" id="showCompleted">
+                Показать завершенные
+            </label>
+            <div id="tasksList" class="list tasks-list"></div>
+        </div>
+    </div>
+
+    <div id="settingsModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2>Настройки Slack</h2>
+            <div class="form-group">
+                <label>Bot Token:</label>
+                <input type="text" id="slackToken" placeholder="xoxb-...">
+                
+                <label>ID Канала:</label>
+                <input type="text" id="slackChannel" placeholder="C04MXJXJXJX">
+                
+                <label>Team Domain:</label>
+                <input type="text" id="teamDomain" placeholder="app">
+                
+                <label>
+                    <input type="checkbox" id="autoCheck">
+                    Автоматическая проверка
+                </label>
+                
+                <label>Интервал проверки (сек):</label>
+                <input type="number" id="checkInterval" value="60" min="10">
+                
+                <label>
+                    <input type="checkbox" id="checkReactions">
+                    Проверять реакции
+                </label>
+                
+                <hr style="margin: 20px 0; border: 1px solid #e0e0e0;">
+                
+                <div style="margin-bottom: 15px;">
+                    <h3 style="margin-bottom: 10px;">Сброс данных</h3>
+                    <p style="color: #666; font-size: 14px; margin-bottom: 10px;">
+                        Сбрасывает список обработанных тредов и удаляет все задачи. 
+                        После сброса все сообщения в Slack будут обработаны заново.
+                    </p>
+                    <button id="resetBtn" class="btn btn-danger">Сбросить данные</button>
+                </div>
+                
+                <button id="saveSettingsBtn" class="btn btn-primary">Сохранить настройки</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="reminderModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2>Отправить напоминание</h2>
+            <div class="form-group">
+                <label>Текст напоминания:</label>
+                <textarea id="reminderText" rows="4" placeholder="Введите текст напоминания..."></textarea>
+                <button id="sendReminderBtn" class="btn btn-primary">Отправить</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно смены пароля -->
+    <div id="changePasswordModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2>Смена пароля</h2>
+            <div class="form-group">
+                <label>Текущий пароль:</label>
+                <input type="password" id="oldPassword" placeholder="Введите текущий пароль">
+                
+                <label>Новый пароль:</label>
+                <input type="password" id="newPassword" placeholder="Введите новый пароль">
+                
+                <label>Подтвердите новый пароль:</label>
+                <input type="password" id="confirmPassword" placeholder="Повторите новый пароль">
+                
+                <button id="savePasswordBtn" class="btn btn-primary">Сохранить</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Панель администратора -->
+    <div id="adminModal" class="modal">
+        <div class="modal-content" style="max-width: 800px;">
+            <span class="close">&times;</span>
+            <h2>Управление пользователями</h2>
+            
+            <div class="form-group">
+                <h3>Создать пользователя</h3>
+                <div style="display: flex; gap: 10px; align-items: center;">
+                    <input type="text" id="newUsername" placeholder="Имя пользователя" style="flex: 2; margin: 0;">
+                    <input type="email" id="newEmail" placeholder="Email (опционально)" style="flex: 2; margin: 0;">
+                    <select id="newRole" style="flex: 1; padding: 10px; margin: 0; border: 1px solid #ddd; border-radius: 5px;">
+                        <option value="user">Пользователь</option>
+                        <option value="admin">Администратор</option>
+                    </select>
+                    <button id="createUserBtn" class="btn btn-primary" style="margin: 0; padding: 10px 20px;">Создать</button>
+                </div>
+            </div>
+            
+            <div id="usersList" class="list"></div>
+        </div>
+    </div>
+
+    <script src="js/auth.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/websocket.js"></script>
+    <script src="js/app.js"></script>
+    <script src="js/dashboard.js"></script>
+</body>
+</html>
